@@ -1,18 +1,17 @@
 /* Spoken welcome on the first page.
  * Uses the browser's built-in text-to-speech (no audio file needed).
- * Browsers only allow sound after the visitor interacts, so the greeting plays on the
- * first click / tap / key press while the first page is on screen, or via the button.
+ * It tries to speak as soon as the page opens. Browsers block sound until the visitor has
+ * interacted with the page, so when that happens it speaks on the first click / tap / key
+ * press while the first page is on screen. Plays once per visit to the page.
  */
 (function () {
   const GREETING = 'Hi, I am Pooja Khatane, a passionate and curious lawyer. Welcome to my portfolio.';
-  const STOP_KEY = 'greetingStopped';
 
   const synth = window.speechSynthesis;
   const portrait = document.getElementById('heroPortrait');
   const bubble = document.getElementById('greetingBubble');
   const textEl = document.getElementById('greetingText');
-  const btn = document.getElementById('greetingBtn');
-  if (!portrait || !bubble || !textEl || !btn) return;
+  if (!portrait || !bubble || !textEl) return;
 
   // Character video: respect "reduce motion" by holding it on its first frame.
   const video = document.getElementById('heroVideo');
@@ -47,20 +46,12 @@
     return charIndex + part.length;
   }, 0);
 
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-    btn.hidden = true; // no voice support: the bubble still shows the welcome text
-    return;
-  }
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return; // bubble text still shows
 
   let speaking = false;
   let played = false;
   let fallbackTimer = null;
   let gotBoundary = false;
-
-  const storage = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
-  };
 
   // Prefer a natural British English female voice, then Indian English, then any English.
   function pickVoice() {
@@ -82,18 +73,18 @@
     return voices.slice().sort((a, b) => score(b) - score(a))[0] || null;
   }
   let voice = pickVoice();
-  if (synth.addEventListener) synth.addEventListener('voiceschanged', () => { voice = pickVoice(); });
-
-  function setButton(isSpeaking) {
-    btn.querySelector('[aria-hidden]').textContent = isSpeaking ? '■' : '▶';
-    btn.querySelector('.greeting-btn-label').textContent = isSpeaking ? 'STOP' : (played ? 'HEAR AGAIN' : 'HEAR WELCOME');
-    btn.setAttribute('aria-label', isSpeaking ? "Stop Pooja's spoken welcome" : "Play Pooja's spoken welcome");
-  }
 
   function highlight(i) {
     words.forEach((w, j) => {
       w.el.classList.toggle('is-current', j === i);
       w.el.classList.toggle('is-done', j < i);
+    });
+  }
+
+  function clearHighlight(allDone) {
+    words.forEach((w) => {
+      w.el.classList.remove('is-current');
+      w.el.classList.toggle('is-done', !!allDone);
     });
   }
 
@@ -105,23 +96,16 @@
     if (p && p.catch) p.catch(() => {});
   }
 
-  function clearHighlight(allDone) {
-    words.forEach((w) => {
-      w.el.classList.remove('is-current');
-      w.el.classList.toggle('is-done', !!allDone);
-    });
-  }
-
   // Some voices never fire word events; step through the words on an estimated schedule instead.
   function startFallback(rate) {
     let i = 0;
     const step = () => {
       if (!speaking || gotBoundary) return;
       highlight(i);
-      const len = words[i] ? words[i].el.textContent.length : 4;
-      const pause = /[.,]$/.test(words[i] ? words[i].el.textContent : '') ? 260 : 0;
+      const word = words[i] ? words[i].el.textContent : '';
+      const pause = /[.,]$/.test(word) ? 260 : 0;
       i += 1;
-      if (i < words.length) fallbackTimer = setTimeout(step, (110 + len * 55 + pause) / rate);
+      if (i < words.length) fallbackTimer = setTimeout(step, (110 + (word.length || 4) * 55 + pause) / rate);
     };
     step();
   }
@@ -131,10 +115,10 @@
     clearTimeout(fallbackTimer);
     bubble.classList.remove('is-speaking');
     clearHighlight(allDone);
-    setButton(false);
   }
 
   function speak() {
+    if (played || speaking) return;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(GREETING);
     if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'en-GB'; }
@@ -145,9 +129,9 @@
     u.onstart = () => {
       speaking = true;
       played = true;
+      removeListeners();
       bubble.classList.add('is-speaking');
       restartVideo();
-      setButton(true);
       fallbackTimer = setTimeout(() => { if (!gotBoundary) startFallback(u.rate); }, 350);
     };
     u.onboundary = (e) => {
@@ -158,41 +142,47 @@
       if (i !== -1) highlight(i);
     };
     u.onend = () => finish(true);
-    u.onerror = () => finish(false);
+    u.onerror = () => finish(false); // e.g. "not-allowed" before any interaction: wait for one
     synth.speak(u);
   }
 
-  window.toggleGreeting = function () {
-    if (speaking) {
-      synth.cancel();
-      finish(false);
-      storage.set(STOP_KEY, '1'); // visitor stopped it: don't auto-play on later visits
-    } else {
-      storage.set(STOP_KEY, '');
-      speak();
-    }
-  };
-
-  // Auto-play on the first interaction while the first page is on screen.
+  // "On the first page" = the first section is on screen (on phones the character sits below the name).
+  const firstPage = document.getElementById('section-01') || portrait;
   function heroInView() {
-    const r = portrait.getBoundingClientRect();
-    return r.bottom > 80 && r.top < window.innerHeight - 80 && r.width > 0;
+    const r = firstPage.getBoundingClientRect();
+    return r.bottom > 120 && r.top < window.innerHeight - 120 && r.width > 0;
   }
-  function onFirstInteraction(e) {
+
+  // 1) Try straight away when the page opens on the first page.
+  function tryOnLoad() {
+    if (document.hidden || !heroInView()) return;
+    voice = pickVoice() || voice;
+    speak();
+  }
+  if (synth.getVoices().length) {
+    setTimeout(tryOnLoad, 600);
+  } else if (synth.addEventListener) {
+    synth.addEventListener('voiceschanged', function once() {
+      synth.removeEventListener('voiceschanged', once);
+      voice = pickVoice();
+      tryOnLoad();
+    });
+    setTimeout(tryOnLoad, 1500); // voices never announced: try with the default voice
+  }
+  if (synth.addEventListener) synth.addEventListener('voiceschanged', () => { voice = pickVoice() || voice; });
+
+  // 2) If the browser blocked it, speak on the first interaction while the first page is on screen.
+  const events = ['pointerdown', 'keydown', 'touchend'];
+  function onInteraction(e) {
     if (e.type === 'keydown' && e.key === 'Escape') return;
-    removeListeners();
-    if (played || speaking || storage.get(STOP_KEY) === '1') return;
-    if (btn.contains(e.target)) return; // the button handles itself
+    if (played || speaking) { removeListeners(); return; }
     if (heroInView()) speak();
   }
-  const events = ['pointerdown', 'keydown', 'touchend'];
-  function removeListeners() { events.forEach((t) => window.removeEventListener(t, onFirstInteraction, true)); }
-  events.forEach((t) => window.addEventListener(t, onFirstInteraction, true));
+  function removeListeners() { events.forEach((t) => window.removeEventListener(t, onInteraction, true)); }
+  events.forEach((t) => window.addEventListener(t, onInteraction, true));
 
   // Stop talking if the visitor leaves the tab.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && speaking) { synth.cancel(); finish(false); }
   });
-
-  setButton(false);
 })();
