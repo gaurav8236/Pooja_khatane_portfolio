@@ -351,3 +351,39 @@ button.contact-value { cursor: copy; }
   .hero-portrait,
   .greeting-bubble { animation: none !important; }
 }
+
+/* ===================== Entry screen ===================== */
+body.gate-active { overflow: hidden; }
+/* Hold the first page's entrance animations until the visitor is in */
+body.gate-active .hero-portrait,
+body.gate-active .greeting-bubble { animation-play-state: paused; }
+
+.entry-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+  background-color: #0b0806;
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(169, 29, 34, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(42, 27, 18, 0.5) 0%, rgba(6, 4, 3, 0.98) 100%);
+  transition: opacity .6s ease, visibility .6s;
+}
+.entry-gate.is-leaving { opacity: 0; visibility: hidden; }
+.entry-gate__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 520px;
+  animation: hero-fade-in .7s ease-out both;
+}
+.entry-gate .dossier-btn:focus-visible,
+.entry-gate button:focus-visible { outline: 1px dashed rgba(254, 243, 199, .8); outline-offset: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .entry-gate { transition: none; }
+  .entry-gate__card { animation: none; }
+}
