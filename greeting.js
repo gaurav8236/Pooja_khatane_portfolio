@@ -11,7 +11,6 @@
   const synth = window.speechSynthesis;
   const gate = document.getElementById('entryGate');
   const gateOpen = document.getElementById('entryGateOpen');
-  const gateSilent = document.getElementById('entryGateSilent');
   const bubble = document.getElementById('greetingBubble');
   const textEl = document.getElementById('greetingText');
   const video = document.getElementById('heroVideo');
@@ -179,15 +178,8 @@
 
   if (gate && gateOpen) {
     gateOpen.addEventListener('click', () => closeGate(true));
-    if (gateSilent) gateSilent.addEventListener('click', () => closeGate(false));
     gate.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); closeGate(false); }
-      if (e.key === 'Tab') { // keep keyboard focus on the two buttons
-        const items = [gateOpen, gateSilent].filter(Boolean);
-        const i = items.indexOf(document.activeElement);
-        e.preventDefault();
-        items[(i + (e.shiftKey ? items.length - 1 : 1)) % items.length].focus();
-      }
+      if (e.key === 'Tab') { e.preventDefault(); gateOpen.focus(); } // keep keyboard focus on the button
     });
     gateOpen.focus({ preventScroll: true });
   } else {
