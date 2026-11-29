@@ -125,11 +125,31 @@
         <!-- Right Detective Character & Evidence Scene (from PDF Page 1) -->
         <div class="lg:col-span-5 flex justify-center lg:justify-end">
           <div class="relative max-w-md lg:max-w-full">
-            <img
-              src="./assets/detective_hero.jpg?v=2"
-              alt="Illustrated portrait of Pooja Khatane as a forensic detective holding a magnifying glass in front of fraud evidence and bank statements"
-              class="w-full max-w-[500px] h-auto rounded-sm shadow-2xl border border-amber-900/30"
-            />
+            <!-- Animated welcome portrait: looping character video, still image shown while it loads -->
+            <div id="heroPortrait" class="hero-portrait relative">
+              <video
+                id="heroVideo"
+                class="hero-video block w-full max-w-[500px] h-auto aspect-[768/1000] object-cover"
+                poster="./assets/detective_hero.jpg?v=2"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="auto"
+                disablepictureinpicture
+                role="img"
+                aria-label="Animated illustration of Pooja Khatane as a forensic detective, smiling and moving her magnifying glass in front of fraud evidence and bank statements"
+              >
+                <source src="./assets/hero_walk.mp4" type="video/mp4" />
+              </video>
+            </div>
+
+            <!-- Welcome speech bubble with spoken captions -->
+            <div id="greetingBubble" class="greeting-bubble" role="group" aria-label="Welcome message from Pooja">
+              <p id="greetingText" class="font-courier text-[13px] sm:text-sm leading-snug text-[#1e1610]">
+                Hi, I am Pooja Khatane, a passionate and curious lawyer. Welcome to my portfolio.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -293,11 +313,11 @@
         </div>
       </div>
 
-      <!-- Detective Corner Illustration (from Page 2 bottom-right) -->
+      <!-- Profile photo (Page 2 bottom-right) -->
       <img
-        src="./assets/detective_corner.jpg?v=2"
-        alt="Pooja Khatane detective corner illustration"
-        class="hidden xl:block absolute bottom-0 right-4 w-52 h-auto rounded-t-sm opacity-95 pointer-events-none select-none z-20 shadow-2xl"
+        src="./assets/pooja_profile.jpg?v=2"
+        alt="Pooja Khatane smiling, seated on a staircase in a blue saree"
+        class="hidden xl:block absolute bottom-0 right-4 w-52 aspect-[3/4] object-cover object-[50%_15%] rounded-t-sm opacity-95 pointer-events-none select-none z-20 shadow-2xl"
       />
 
       <!-- Bottom-Right Page Counter -->
@@ -1038,5 +1058,6 @@
   <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-[#1e1610] text-amber-100 border border-red-700 px-4 py-2.5 rounded shadow-2xl font-hud text-xs tracking-wider"></div>
 
   <script src="./app.js"></script>
+  <script src="./greeting.js"></script>
 </body>
 </html>

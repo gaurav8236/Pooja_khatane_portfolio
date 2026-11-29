@@ -294,3 +294,60 @@
 .contact-value:focus { outline: none; }
 .contact-value:focus-visible { outline: 1px dashed rgba(254, 243, 199, 0.7); outline-offset: 4px; }
 button.contact-value { cursor: copy; }
+
+/* ===================== Hero welcome: character video + speech bubble ===================== */
+/* The character's movement comes from the video; the frame only fades in once. */
+.hero-portrait { animation: hero-fade-in .8s ease-out both; }
+@keyframes hero-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* No frame: fade every edge of the clip into the page so it doesn't read as a boxed video */
+.hero-video {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 12%, #000 80%, transparent 100%);
+  -webkit-mask-composite: source-in;
+          mask-image:
+    linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 12%, #000 80%, transparent 100%);
+          mask-composite: intersect;
+}
+
+/* Comic speech bubble pinned over the top right of the portrait */
+.greeting-bubble {
+  position: absolute;
+  top: 3%; right: -2%;
+  width: min(62%, 290px);
+  padding: .8rem .95rem .7rem;
+  background: #f4ecdb;
+  border: 1.5px solid #3b2a1c;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.45);
+  z-index: 5;
+  animation: bubble-pop .5s cubic-bezier(.2,1.4,.4,1) 1.6s both;
+  transform-origin: 15% 100%;
+}
+.greeting-bubble::after { /* tail pointing down-left toward her face */
+  content: "";
+  position: absolute;
+  left: 16%; bottom: -13px;
+  width: 22px; height: 22px;
+  background: #f4ecdb;
+  border-right: 1.5px solid #3b2a1c;
+  border-bottom: 1.5px solid #3b2a1c;
+  transform: skewX(28deg) rotate(45deg);
+}
+@keyframes bubble-pop {
+  from { opacity: 0; transform: scale(.6) translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.greeting-bubble.is-speaking { box-shadow: 0 0 0 3px rgba(169,29,34,.55), 0 10px 24px rgba(0,0,0,.45); }
+
+/* Spoken word highlight */
+.greeting-word { transition: color .15s, background-color .15s; border-radius: 2px; }
+.greeting-word.is-current { background: #a91d22; color: #fff8ec; }
+.greeting-word.is-done { color: #7a1418; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-portrait,
+  .greeting-bubble { animation: none !important; }
+}
